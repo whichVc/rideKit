@@ -1,0 +1,96 @@
+RideKit 0.2.0-test transport and recovery notes
+
+Physical-device update 2026-12-02 (0.2.3): Band 7 firmware 2.2.0.1 with
+Gadgetbridge 2026.11.1 returned consecutive valid application ACKs 173-176.
+Set BLE Intent characteristic filter (prefs_device_ble_api_filter_char) to
+00000017-0000-3512-2118-0009af100700 before reconnecting. An unrestricted
+notification subscription crashed BtLEQueue with BLUETOOTH_PRIVILEGED in
+registerForNotification, leaving authentication incomplete and rejecting writes.
+Filtered subscription completed initialization and restored round-trip data.
+This validates this device's data/ACK route only, not screen-off or outdoor tests.
+
+Status: partial physical-device validation; see update above and validation.json.
+Gadgetbridge's current ZeppOsAppsService still says 'Handling js payloads not implemented'.
+SEND_WATCH_APP_MESSAGE is not used: the documented API supports Xiaomi-protobuf and
+Garmin, not this Mi Band 7 Zepp OS device. RideKit uses the explicitly enabled BLE
+Intent API, with Gadgetbridge retaining the paired/authenticated BLE connection.
+
+Safety/compatibility boundary
+- No pairing keys, no unpairing, no factory reset, no firmware modification.
+- Explicit Gadgetbridge package + selected device address on all writes.
+- GATT write 00000016-0000-3512-2118-0009af100700.
+- GATT notification 00000017-0000-3512-2118-0009af100700.
+- Discovery request: endpoint 0x0000, payload 03. Parse response 04, uint16 count,
+  repeated (uint16 endpoint, uint8 encryption flag), all little endian.
+- Since 0.2.3, also accept a plaintext 0x00a0 RideKit hello with exact 17-byte
+  envelope, flag/version/type 1, ports 20/20, matching app ID, reserved 0 and body 01.
+  This is direct endpoint evidence; it never overrides an explicit incompatible
+  service list and never substitutes for the session/sequence/nonce data ACK.
+- Otherwise proceed only if the device advertises endpoint 0x00a0 with encryption flag 0.
+  Encrypted or missing endpoints fail closed. RideKit does not attempt to bypass
+  authentication, obtain keys, or write unencrypted data to an encrypted endpoint.
+- Uses ordinary documented Gadgetbridge BLE Intent writes, at the conservative
+  default ATT payload length of 20 bytes, with ordered broadcasts and 25 ms pacing.
+- Huami 2021 frame: 03 flags 00 handle part, plus uint32 payload length and uint16
+  endpoint on first fragment. Flags 1=first, 2=last, 4=ack requested. No encryption.
+- Gadgetbridge handles its normal incoming BLE ACK. RideKit also validates an
+  application-level response. Sending an Intent alone never counts as connected.
+- This raw route is an interoperability implementation inferred from the official
+  Zepp message envelope and Gadgetbridge framing source. Actual routing, packet
+  interleaving with Gadgetbridge traffic, firmware API support and timing still
+  require real-device testing. If it fails, it is NOT a working data channel.
+
+Zepp app envelope (16 bytes)
+flag=1, version=1, uint16 type (1 handshake/4 data), uint16 devicePort=20,
+uint16 sidePort=20, uint32 appId=198122601, uint32 reserved=0.
+All integer fields little endian. App data payload follows.
+
+RK02 phone snapshot payload
+0 magic ASCII RK02; 4 session uint32; 8 seq uint32; 12 Unix seconds uint32;
+16 elapsed seconds uint32; 20 metres uint32; 24 speed km/h*100 uint16;
+26 average km/h*100 uint16; 28 state uint8 (0 idle,1 running,2 paused,3 ended);
+29 valid GPS uint8; 30 GPS age seconds uint16; 32 accuracy metres uint16;
+34 cadence rpm uint16 (65535 absent); 36 alert id uint32; 40 alert expiry Unix seconds;
+44 alert kind uint8 (0 none,1 hydration,2 navigation,3 test); 45 UTF-16 unit count;
+46 reserved uint16; 48 random channel nonce uint32; 52 up to 48 UTF-16 code units.
+GPS-derived values come from the existing Android RideMath implementation.
+Cadence is intentionally absent: only an extension slot was approved, no sensor driver.
+Heart rate comes from the band's own current-heart-rate sensor, never fake values.
+
+RA02 band ACK payload (24 bytes)
+0 magic ASCII RA02; 4 session; 8 seq; 12 echoed Unix seconds; 16 echoed nonce;
+20 current heart rate uint16 (65535 absent/stale); 22 reserved uint16.
+Android accepts only its current session + latest sequence + nonce with <=10s age.
+It marks the link stale after 8s without a verified ACK. The nonce is a correlation
+challenge, not a substitute for Bluetooth authentication or cryptographic signing.
+
+Recovery
+- hmApp.setScreenKeep(true) requests reopening the page after wake. It does NOT
+  keep JavaScript running while asleep; Zepp OS 1.0 can still destroy the app.
+- A fresh running ride refreshes the foreground bright-screen timeout to 60s.
+  Pause/disconnection/exit cancels it; manual screen-off can still occur.
+- Phone is the authoritative recorder. Band caches two alternating snapshots with
+  generation + checksum, writes on state changes and periodically, and loads the
+  latest intact slot after restart. Reloaded speed is invalid until a fresh frame.
+- Late/reordered/duplicate frames do not advance the freshness time. Epoch delta
+  >15s is rejected; phone/band clocks need to be synchronized by Gadgetbridge.
+- At >8s without a frame, cached distance/duration remain but speed becomes --,
+  age/state warnings are shown, and duration extrapolation stops. Heart rate is
+  local and becomes -- after 15s without a sensor callback.
+- Android snapshots every 5s. If Android's process is killed it restores the latest
+  saved record in PAUSED state, inserts a GPX segment break, and waits for Continue.
+  No GPS/time is invented for the killed interval; up to one snapshot interval of
+  unsaved summary data can be lost. Force-stop requires reopening the phone app.
+- Alerts last up to 12s, vibrate once per id while the page is alive, then disappear.
+  The original phone notification reminders remain active while the band sleeps.
+
+Primary references checked on 2026-12-01
+https://gadgetbridge.org/internals/automations/intents/
+https://codeberg.org/Freeyourgadget/Gadgetbridge/src/branch/master/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/huami/zeppos/services/ZeppOsAppsService.java
+https://codeberg.org/Freeyourgadget/Gadgetbridge/src/branch/master/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/huami/Huami2021ChunkedEncoder.java
+https://docs.zepp.com/docs/1.0/guides/best-practice/bluetooth-communication/
+https://github.com/zepp-health/zeppos-samples/blob/main/application/1.0/todo-list/shared/message.js
+https://docs.zepp.com/docs/1.0/reference/device-app-api/hmApp/setScreenKeep/
+https://docs.zepp.com/docs/1.0/guides/best-practice/persistence-storage/
+https://docs.zepp.com/docs/1.0/reference/device-app-api/hmFS/read/
+https://docs.zepp.com/docs/1.0/reference/device-app-api/hmFS/write/

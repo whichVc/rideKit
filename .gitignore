@@ -1,0 +1,13 @@
+private/
+*.p12
+*.jks
+*.keystore
+*.log
+*.idsig
+__pycache__/
+build/
+dist/
+toolchain/
+.env
+local.properties
+.build-deps/

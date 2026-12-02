@@ -1,0 +1,2 @@
+e32911065eb8b435b53e7d05eb8ae0b8be4dfb06f272f7682d0c7d2d8848082b  RideKit-0.2.3-ble-handshake.apk
+bc6eee068f3c707a580c8bfad133341eb26cd023b18778ab289f2faf95061a6a  RideKit-Band7-0.2.0-test.bin

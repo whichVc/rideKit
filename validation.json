@@ -1,0 +1,33 @@
+{
+  "version": "0.2.3-ble-handshake",
+  "validated_date": "2026-12-02",
+  "release_status": "prerelease-partial-hardware-validation",
+  "android_package": "cn.william.ridekit",
+  "android_min_sdk": 30,
+  "android_target_sdk": 35,
+  "checks_passed": [
+    "Android Java compile / SDK APK build / v3 signature verification / manifest inspection",
+    "Original RideMath GPS filtering, distance, slow movement and pause tests",
+    "Protocol fragmentation, order, timeout, bounds and encryption rejection",
+    "Java-generated snapshot -> actual band JavaScript -> ACK validation",
+    "Six display metrics, no band buttons, 192x490 layout bounds",
+    "Stale data, paused duration, duplicate reminders, cold restart and corrupt-file fallback",
+    "Storage failure detection, heart/timer/brightness cleanup",
+    "Same band tests passed against scripts extracted from the built BIN",
+    "Windows installer PowerShell parsing and release-file/hash consistency",
+    "Wireless ADB same-signature phone upgrade",
+    "Physical BLE round-trip application ACKs after characteristic filtering",
+    "RideKit hello strict-field rejection tests and diagnostic timeout boundaries"
+  ],
+  "not_verified": [
+    "Real screen-off/wake recovery, heart rate sensor and vibration",
+    "Outdoor GPS, long-running background service, Android process-kill recovery",
+    "Real notification/navigation delivery and GPX file chooser",
+    "Actual device installation via Windows script"
+  ],
+  "direct_phone_to_band_data_channel": "physical valid ACKs 173-176 verified on Band7 firmware 2.2.0.1 / Gadgetbridge 2026.11.1",
+  "physical_devices_attached": 1,
+  "phone_app_installed": true,
+  "band_app_installed": true,
+  "cadence_sensor_driver": false
+}

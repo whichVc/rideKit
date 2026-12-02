@@ -1,0 +1,43 @@
+{
+  "configVersion": "v2",
+  "app": {
+    "appIdType": 0,
+    "appId": 198122601,
+    "appType": "app",
+    "version": {
+      "code": 2,
+      "name": "0.2.0"
+    },
+    "appName": "骑行助手",
+    "icon": "icon.png",
+    "vender": "RideKit",
+    "description": "只读骑行码表：速度、心率、里程、均速、时长、踏频扩展位"
+  },
+  "permissions": [
+    "data:user.hd.heart_rate"
+  ],
+  "runtime": {
+    "apiVersion": {
+      "compatible": "1.0.0",
+      "target": "1.0.1",
+      "minVersion": "1.0.0"
+    }
+  },
+  "i18n": {
+    "zh-CN": {
+      "appName": "骑行助手"
+    }
+  },
+  "defaultLanguage": "zh-CN",
+  "debug": false,
+  "module": {
+    "page": {
+      "pages": [
+        "page/index"
+      ],
+      "window": {
+        "backgroundColor": "#000000"
+      }
+    }
+  }
+}
